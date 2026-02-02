@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghibli Insights - 完全版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #1a1a1a;
+            --accent-gold: #8b4513;
+            --glass-white: rgba(255, 255, 255, 0.85); /* 少し不透明度を上げて読みやすく */
+            --transition-speed: all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: "Zen Antique Soft", serif;
+            color: var(--primary-dark);
+            background-color: #000;
+            overflow-x: hidden;
+        }
+
+        /* === ベースのレイアウトと背景 === */
+        .section {
+            position: relative;
+            min-height: 100vh; /* コンテンツが増えたので高さ自動調整 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 120px 20px; /* 上下の余白を増やす */
+        }
+
+        /* 背景画像ズーム演出 */
+        .bg-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: 1;
+            transform: scale(1.2);
+            transition: var(--transition-speed);
+        }
+        .visible .bg-layer { transform: scale(1); }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.3); z-index: 2;
+        }
+
+        /* === グラスモーフィズムカード === */
+        .content-card {
+            position: relative; z-index: 3;
+            background: var(--glass-white);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            padding: 60px 50px;
+            max-width: 800px;
+            border-radius: 8px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+            opacity: 0; transform: translateY(40px);
+            transition: var(--transition-speed);
+        }
+        .visible .content-card { opacity: 1; transform: translateY(0); }
+
+        /* === テキストスタイル === */
+        h1 { font-size: clamp(3rem, 8vw, 5rem); color: #fff; text-shadow: 0 10px 30px rgba(0,0,0,0.6); z-index: 3; text-align: center; letter-spacing: 0.1em; }
+        h2 { font-size: 2.5rem; margin-bottom: 40px; border-bottom: 3px solid var(--accent-gold); padding-bottom: 15px; text-align: center;}
+        
+        /* 小見出し */
+        h3 {
+            font-size: 1.5rem; color: var(--accent-gold);
+            margin-top: 50px; margin-bottom: 20px;
+            border-left: 5px solid var(--accent-gold); padding-left: 15px;
+        }
+        
+        /* 本文 */
+        p { line-height: 2; text-align: justify; font-size: 1.1rem; margin-bottom: 20px; }
+        .highlight { font-weight: bold; background: linear-gradient(transparent 60%, #ffd54f 60%); }
+
+        /* === LINE風チャットUI === */
+        .chat-container {
+            display: flex; flex-direction: column; gap: 25px; margin-top: 30px;
+        }
+        .chat-box {
+            display: flex; align-items: flex-start;
+        }
+        /* アイコン */
+        .chat-icon {
+            width: 60px; height: 60px;
+            border-radius: 50%; overflow: hidden;
+            margin-right: 20px; flex-shrink: 0;
+            border: 3px solid #fff; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .chat-icon img { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* 吹き出し */
+        .chat-bubble {
+            background: #fff;
+            padding: 18px 25px;
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            max-width: 75%;
+        }
+        /* 吹き出しの三角 */
+        .chat-bubble::before {
+            content: ''; position: absolute;
+            top: 20px; left: -12px;
+            border-top: 12px solid transparent;
+            border-bottom: 12px solid transparent;
+            border-right: 12px solid #fff;
+        }
+        .chat-bubble p { margin: 0; text-align: left; font-size: 1.05rem; }
+
+
+        /* === クイズセクション === */
+        #quiz-section { background: #0a0a0a; color: white; padding: 120px 20px; text-align: center; position: relative; z-index: 10; }
+        .quiz-box { background: white; color: #333; max-width: 700px; margin: 0 auto; padding: 50px; border-radius: 15px; display: none; }
+        .quiz-box.active { display: block; animation: fadeIn 0.8s; }
+        .opt-btn {
+            display: block; width: 100%; padding: 18px; margin: 12px 0;
+            background: #fff; border: 2px solid #eee; cursor: pointer;
+            font-family: inherit; font-size: 1.1rem; transition: 0.3s; border-radius: 12px;
+        }
+        .opt-btn:hover { background: #f9f9f9; border-color: var(--accent-gold); }
+        .btn-correct { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724; font-weight: bold; }
+        .btn-wrong { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24; }
+
+        /* トップへ戻るボタン */
+        #btn-top {
+            position: fixed; top: -100px; right: 30px;
+            width: 65px; height: 65px; background: rgba(0,0,0,0.7); color: white;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; cursor: pointer; z-index: 1000;
+            font-size: 24px; transition: top 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #btn-top.show { top: 30px; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="hero" class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/totoro012.jpg');"></div>
+        <div class="overlay"></div>
+        <h1>Ghibli Insights<br><span style="font-size:1.5rem; opacity:0.9;">物語の深淵に触れる旅</span></h1>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/mononoke036.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>１位　もののけ姫</h2>
+            
+            <h3>あらすじ</h3>
+            <p>エミシの村に住む少年アシタカは、村を襲ったタタリ神を倒した代償に、右腕に死の呪いを受けてしまいます。呪いを解く手がかりを求めて西へ旅立った彼は、鉄を作る人々「タタラ場」と、彼らを憎む森の神々との壮絶な戦いに巻き込まれます。そこでアシタカは、山犬に育てられた人間の少女、サンと運命的な出会いを果たします。</p>
+
+            <h3>知られざる制作秘話</h3>
+            <p>構想になんと16年。宮崎駿監督が「これをやらなければ死ねない」という覚悟で挑んだ作品です。当時のセル画アニメーションの限界を超える作画枚数（約14万枚）が使われました。監督は制作中、あまりの過酷さに右腕が腱鞘炎になり、鉛筆を持つのも困難な状態になりながらも、鬼気迫る執念で絵コンテを描き続けました。</p>
+
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=68" alt="男性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>子供の頃は怖かったけど、大人になって見返すと「自然と人間の共存」というテーマの深さに衝撃を受けた。アシタカの「曇りなき眼で見定める」という姿勢がかっこよすぎる。</p>
+                    </div>
+                </div>
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=47" alt="女性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>サンとアシタカ、お互いに惹かれ合いながらも、それぞれの場所で生きることを選ぶラストが切なくて美しい。キャッチコピーの<span class="highlight">「生きろ。」</span>が心に刺さります。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/chihiro043.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>２位　千と千尋の神隠し</h2>
+
+            <h3>あらすじ</h3>
+            <p>わがままで現代っ子の10歳の少女、千尋。引っ越しの途中で迷い込んだ不思議なトンネルの先は、八百万の神々が疲れを癒やすための銭湯「油屋」でした。豚に変えられてしまった両親を助けるため、千尋は魔女の湯婆婆に名前を奪われ「千」として働くことになります。謎の少年ハクに助けられながら、彼女は生きるための力を取り戻していきます。</p>
+
+            <h3>知られざる制作秘話</h3>
+            <p>この映画は、監督の友人の娘さん（当時10歳）に向けて作られました。「特別な魔法が使えなくても、普通の女の子が困難に立ち向かい、生きる力を獲得していく姿」を描きたかったそうです。また、人気キャラクターの「カオナシ」は、当初はただ橋の上に立っているだけの端役の予定でしたが、物語を動かす重要な存在として急遽クローズアップされました。</p>
+
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=1" alt="女性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>千尋が最初はグズグズしていたのに、油屋で働くうちにどんどんたくましくなっていく姿に勇気をもらいました！あと、ジブリ飯がとにかく美味しそう（笑）</p>
+                    </div>
+                </div>
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=12" alt="男性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>カオナシの「寂しさ」が現代人っぽくて共感した。ハクが自分の名前を思い出すシーンの浮遊感と音楽は、アニメ史に残る名シーンだと思う。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="bg-layer" style="background-image: url('https://www.ghibli.jp/gallery/laputa048.jpg');"></div>
+        <div class="overlay"></div>
+        <div class="content-card">
+            <h2>３位　天空の城ラピュタ</h2>
+
+            <h3>あらすじ</h3>
+            <p>ある夜、空から不思議な光を放つ石とともに少女シータが降ってきた。見習い機械工の少年パズーは彼女を助けますが、その石は伝説の浮遊都市「ラピュタ」の位置を示す「飛行石」でした。石を狙う政府の特務機関ムスカや、空賊ドーラ一家との争奪戦に巻き込まれながら、二人は父の夢でもあった天空の城を目指して大冒険を繰り広げます。</p>
+
+            <h3>知られざる制作秘話</h3>
+            <p>スタジオジブリ設立第1作目。「子供たちがワクワクして、見終わった後に元気になれるような、王道の冒険活劇を作ろう」という意図で制作されました。劇中に登場する活気ある炭鉱の町は、監督がイギリスのウェールズ地方をロケハンしてモデルにしたもので、そこに生きる人々の力強さが反映されています。</p>
+
+            <h3>見た人の感想</h3>
+            <div class="chat-container">
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=57" alt="男性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>これぞ冒険！パズーの行動力がすごすぎる。シータを守るためにためらいなく空賊のアジトに乗り込んでいく姿は、男の子の理想像です。</p>
+                    </div>
+                </div>
+                <div class="chat-box">
+                    <div class="chat-icon"><img src="https://i.pravatar.cc/150?img=38" alt="女性アイコン"></div>
+                    <div class="chat-bubble">
+                        <p>ドーラおばさんが最初は怖いけど、だんだん頼りになる親分に見えてきて大好きになりました。<span class="highlight">「バルス！」</span>のシーンは何度見ても鳥肌が立ちます。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-section">
+        <h2 style="color:white; border:none; margin-bottom:1
